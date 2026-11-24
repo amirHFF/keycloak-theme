@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import type { KcContext } from "./KcContext";
 import type { I18n } from "./i18n";
 import logo from "./assets/simorq-logo.png";
+import { Companion } from "../companion/Companion";
 import "./login.css";
 
 type Props = {
@@ -14,8 +15,8 @@ type Props = {
 };
 
 export default function Template({ kcContext, i18n, title, subtitle, children, footer }: Props) {
-const { currentLanguage, enabledLanguages, msgStr } = i18n;
-const currentLanguageTag = currentLanguage.languageTag;
+    const { currentLanguage, enabledLanguages, msgStr } = i18n;
+    const currentLanguageTag = currentLanguage.languageTag;
     const isRtl = ["fa", "ar", "he", "ur"].includes(currentLanguageTag);
     const message = "message" in kcContext ? kcContext.message : undefined;
 
@@ -25,7 +26,9 @@ const currentLanguageTag = currentLanguage.languageTag;
     }, [currentLanguageTag, isRtl]);
 
     return (
-        <div className="sq-auth">
+        <div className="sq-auth sq-auth-with-companion">
+            {/* <Companion /> */}
+            <Companion handsOnFields={false} />
             <div className="sq-blob sq-blob1" />
             <div className="sq-blob sq-blob2" />
             <div className="sq-blob sq-blob3" />
