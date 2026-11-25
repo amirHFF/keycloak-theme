@@ -91,3 +91,69 @@ export function observeFormActivity({ onEngaged, onType }: FormActivity): () => 
         root.removeEventListener("input", onInput);
     };
 }
+
+const ERROR_SELECTOR = '[aria-invalid="true"], .sq-error, .sq-alert-error';
+/** Several `invalid` events fire for one submit attempt; treat them as one error. */
+const ERROR_DEBOUNCE_MS = 400;
+
+/**
+ * Reports validation errors so the students can react: errors already on the page
+ * (server-side, after a failed submit), browser validation (`invalid` events, e.g. a bad
+ * email format) and error markers added later. Read-only: never touches the form.
+ */
+export function observeFormErrors(onError: () => void): () => void {
+    const auth = document.querySelector<HTMLElement>(".sq-auth");
+    const root: HTMLElement | Document = auth ?? document;
+    let lastAt = -Infinity;
+    let timer = 0;
+
+    const fire = () => {
+        const now = performance.now();
+        if (now - lastAt < ERROR_DEBOUNCE_MS) return;
+        lastAt = now;
+        onError();
+    };
+
+    // Errors rendered with the page: wait until the intro (if any) has finished.
+    const checkInitial = (tries: number) => {
+        if (auth && auth.dataset.sqIntro !== "done" && tries > 0) {
+            timer = window.setTimeout(() => checkInitial(tries - 1), 400);
+            return;
+        }
+        if (root.querySelector(ERROR_SELECTOR)) fire();
+    };
+    timer = window.setTimeout(() => checkInitial(15), 500);
+
+    const onInvalid = () => fire();
+    root.addEventListener("invalid", onInvalid, true); // `invalid` doesn't bubble
+
+    const observer = new MutationObserver(records => {
+        for (const record of records) {
+            const target = record.target as Element;
+            if (
+                record.type === "attributes" &&
+                target.getAttribute("aria-invalid") === "true"
+            )
+                return fire();
+            for (const node of Array.from(record.addedNodes)) {
+                if (
+                    node instanceof Element &&
+                    (node.matches(ERROR_SELECTOR) || node.querySelector(ERROR_SELECTOR))
+                )
+                    return fire();
+            }
+        }
+    });
+    observer.observe(root, {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["aria-invalid"]
+    });
+
+    return () => {
+        window.clearTimeout(timer);
+        root.removeEventListener("invalid", onInvalid, true);
+        observer.disconnect();
+    };
+}
