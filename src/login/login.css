@@ -9,14 +9,18 @@
     --sq-line: var(--line, #dfe6ee);
     --sq-text2: var(--text-secondary, #5b6b82);
     --sq-danger: #c0392b;
+    --sq-ease-camera: cubic-bezier(.76, 0, .24, 1);
+    --sq-ease-out: cubic-bezier(.16, 1, .3, 1);
 
-    position: relative;
+    /* Pinned to the viewport: the page itself never scrolls, only the form pane does
+       (see layout.css). Fixed also sidesteps the body's default margin. */
+    position: fixed;
+    inset: 0;
     overflow: hidden;
-    min-height: 100vh;
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 24px 16px;
+    padding: clamp(12px, 3vmin, 32px);
     background: var(--sq-bg);
     font-family: var(--font-body, "Vazirmatn", "Inter", system-ui, sans-serif);
     color: var(--sq-navy);
@@ -33,17 +37,13 @@
 .sq-blob3 { width: 320px; height: 320px; background: var(--sq-gold); top: 40%; inset-inline-start: 58%; opacity: .22; animation-duration: 13s; }
 @keyframes sq-float { from { transform: translate(-20px, -30px) scale(1); } to { transform: translate(40px, 30px) scale(1.12); } }
 
+/* The card is the content column inside the frame's form pane; the frame provides the glass surface. */
 .sq-card {
     position: relative;
-    z-index: 2;
     width: 100%;
-    max-width: 420px;
-    padding: 32px 28px 24px;
-    border-radius: 28px;
-    background: rgba(255, 255, 255, .82);
-    backdrop-filter: blur(14px);
-    border: 1px solid rgba(255, 255, 255, .9);
-    box-shadow: 0 24px 60px rgba(32, 48, 74, .14);
+    max-width: 400px;
+    margin: auto; /* centred when it fits, starts at the top (never clipped) when it scrolls */
+    padding: 12px 0 8px;
     text-align: center;
 }
 
@@ -122,11 +122,12 @@
 
 .sq-footer { margin-top: 22px; font-size: 14px; color: var(--sq-text2); }
 
+/* Sits in the frame's top-right corner, over the form pane (the pane is always on the right). */
 .sq-lang {
-    position: absolute; z-index: 3; top: 16px; inset-inline-end: 16px;
+    position: absolute; z-index: 4; top: 22px; right: 22px;
     height: 36px; padding: 0 12px; border-radius: 999px;
     border: 1px solid var(--sq-line); background: #fff; font: inherit; font-size: 13px; color: var(--sq-navy);
+    box-shadow: 0 6px 16px rgba(32, 48, 74, .08);
 }
 
-@media (max-width: 480px) { .sq-card { padding: 28px 20px 20px; border-radius: 24px; } }
 @media (prefers-reduced-motion: reduce) { .sq-blob, .sq-logo-ring { animation: none; } .sq-btn { transition: none; } }

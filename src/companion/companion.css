@@ -1,27 +1,4 @@
-.sq-auth.sq-auth-with-companion {
-    justify-content: center;
-    gap: clamp(24px, 6vw, 88px);
-    flex-direction: row;
-}
-
-:root[dir="rtl"] .sq-auth.sq-auth-with-companion {
-    flex-direction: row-reverse;
-}
-
-.sq-auth-with-companion .sq-companion {
-    flex: 0 0 min(32vw, 380px);
-    width: min(32vw, 380px);
-    max-width: 380px;
-    position: relative;
-    z-index: 1;
-}
-
-.sq-auth-with-companion .sq-card {
-    width: min(420px, calc(100vw - 32px));
-    flex: 0 0 420px;
-    flex-shrink: 0;
-}
-
+/* Placement and sizing of .sq-companion live in src/login/layout.css (the stage). */
 .sq-companion__art {
     display: block;
     width: 100%;
@@ -160,22 +137,6 @@
     100% {
         transform: translate(var(--dx, 0px), -50px) scale(1) rotate(50deg);
         opacity: 0;
-    }
-}
-
-@media (max-width: 760px) {
-    .sq-auth.sq-auth-with-companion,
-    :root[dir="rtl"] .sq-auth.sq-auth-with-companion {
-        flex-direction: column;
-        gap: 8px;
-    }
-    .sq-auth-with-companion .sq-companion {
-        flex: 0 0 auto;
-        width: min(70vw, 280px);
-    }
-    .sq-auth-with-companion .sq-card {
-        width: 100%;
-        flex: 0 1 420px;
     }
 }
 
