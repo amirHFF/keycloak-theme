@@ -1,10 +1,12 @@
-/* Placement and sizing of .sq-companion live in src/login/layout.css (the stage).
+/* Animation model 2: geometric characters (tall block, short block, capsule, dome).
+   Everything here is scoped to .sq-companion--m2, so it never affects model 1.
+   Placement and sizing of .sq-companion live in src/login/layout.css (the stage).
    Colours come from the theme tokens defined on .sq-auth (login.css). */
-.sq-companion {
+.sq-companion--m2 {
     --sq-ink: var(--sq-navy, #1b2440);
 }
 
-.sq-companion__art {
+.sq-companion--m2 .sq-companion__art {
     display: block;
     width: 100%;
     height: auto;
@@ -14,65 +16,65 @@
 /* ---------- Bodies ----------
    Outlines, faces and leaning are driven from Companion.tsx with springs; CSS only
    colours the shapes, cross-fades expressions and runs the idle loops (breath, blink). */
-.sq-char--tall .sq-char__body {
+.sq-companion--m2 .sq-char--tall .sq-char__body {
     fill: var(--sq-blue, #3d5af1);
 }
-.sq-char--block .sq-char__body {
+.sq-companion--m2 .sq-char--block .sq-char__body {
     fill: var(--sq-navy, #1b2440);
 }
-.sq-char--pill .sq-char__body {
+.sq-companion--m2 .sq-char--pill .sq-char__body {
     fill: var(--sq-gold, #ffc23d);
 }
-.sq-char--dome .sq-char__body {
+.sq-companion--m2 .sq-char--dome .sq-char__body {
     fill: var(--sq-coral, #ff7657);
 }
 
 /* ---------- Faces ---------- */
-.sq-char__sclera {
+.sq-companion--m2 .sq-char__sclera {
     fill: #fff;
 }
-.sq-char__ink {
+.sq-companion--m2 .sq-char__ink {
     fill: var(--sq-ink);
 }
-.sq-char__line {
+.sq-companion--m2 .sq-char__line {
     fill: none;
     stroke: var(--sq-ink);
     stroke-width: 2.6;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
-.sq-char__line--light {
+.sq-companion--m2 .sq-char__line--light {
     stroke: #fff;
 }
 
 /* Expressions: each layer lists the states it belongs to (data-show), the script sets
    data-state on the character. */
-.sq-x {
+.sq-companion--m2 .sq-x {
     opacity: 0;
     transition: opacity 0.3s ease;
 }
-.sq-char[data-state="idle"] .sq-x[data-show~="idle"],
-.sq-char[data-state="focus"] .sq-x[data-show~="focus"],
-.sq-char[data-state="excited"] .sq-x[data-show~="excited"],
-.sq-char[data-state="away"] .sq-x[data-show~="away"],
-.sq-char[data-state="error"] .sq-x[data-show~="error"] {
+.sq-companion--m2 .sq-char[data-state="idle"] .sq-x[data-show~="idle"],
+.sq-companion--m2 .sq-char[data-state="focus"] .sq-x[data-show~="focus"],
+.sq-companion--m2 .sq-char[data-state="excited"] .sq-x[data-show~="excited"],
+.sq-companion--m2 .sq-char[data-state="away"] .sq-x[data-show~="away"],
+.sq-companion--m2 .sq-char[data-state="error"] .sq-x[data-show~="error"] {
     opacity: 1;
 }
 
 /* ---------- Idle loops ---------- */
-.sq-breath {
+.sq-companion--m2 .sq-breath {
     transform-box: fill-box;
     transform-origin: 50% 100%; /* feet stay on the ground */
-    animation: sq-breath var(--sq-breath, 4.5s) ease-in-out var(--sq-breath-delay, 0s) infinite
+    animation: sq-m2-breath var(--sq-breath, 4.5s) ease-in-out var(--sq-breath-delay, 0s) infinite
         alternate;
 }
-.sq-blink {
+.sq-companion--m2 .sq-blink {
     transform-box: fill-box;
     transform-origin: center;
-    animation: sq-blink var(--sq-blink, 5s) linear var(--sq-blink-delay, 0s) infinite;
+    animation: sq-m2-blink var(--sq-blink, 5s) linear var(--sq-blink-delay, 0s) infinite;
 }
 
-@keyframes sq-breath {
+@keyframes sq-m2-breath {
     from {
         transform: scale(1, 1);
     }
@@ -80,7 +82,7 @@
         transform: scale(1.012, 0.982);
     }
 }
-@keyframes sq-blink {
+@keyframes sq-m2-blink {
     0%,
     94%,
     100% {
@@ -92,11 +94,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .sq-breath,
-    .sq-blink {
+    .sq-companion--m2 .sq-breath,
+    .sq-companion--m2 .sq-blink {
         animation: none;
     }
-    .sq-x {
+    .sq-companion--m2 .sq-x {
         transition: none;
     }
 }

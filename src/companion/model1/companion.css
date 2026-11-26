@@ -1,0 +1,219 @@
+/* Animation model 1: school characters (book, chalkboard, pencil, apple).
+   Everything here is scoped to .sq-companion--m1, so it never affects model 2.
+   Placement and sizing of .sq-companion live in src/login/layout.css (the stage).
+   Brand colours come from the theme tokens on .sq-auth (login.css); the school details'
+   own colours are defined right here. */
+.sq-companion--m1 {
+    --sq-ink: var(--sq-navy, #1b2440);
+
+    /* school details (bodies use the brand colours) */
+    --sq-book-spine: #2f49d6;
+    --sq-paper: #fff6e3; /* book pages and label */
+    --sq-board-frame: #33406a;
+    --sq-chalk: #f4f6ff;
+    --sq-wood: #ffe2b0; /* sharpened pencil tip */
+    --sq-pencil-facet: #f2ad1f;
+    --sq-ferrule: #c9d0e2;
+    --sq-ferrule-line: #a9b2c9;
+    --sq-eraser: #ff9fb2;
+    --sq-apple-stem: #8a5a3c;
+}
+
+.sq-companion--m1 .sq-companion__art {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+}
+
+/* ---------- Bodies ----------
+   Leaning, tipping and faces are driven from Companion.tsx with springs; CSS only colours
+   the art, cross-fades expressions and runs the idle loops (breath, blink). */
+.sq-companion--m1 .sq-char--book .sq-char__body {
+    fill: var(--sq-blue, #3d5af1);
+}
+.sq-companion--m1 .sq-char--board .sq-char__body {
+    fill: var(--sq-navy, #1b2440);
+}
+.sq-companion--m1 .sq-char--pencil .sq-char__body {
+    fill: var(--sq-gold, #ffc23d);
+}
+.sq-companion--m1 .sq-char--apple .sq-char__body {
+    fill: var(--sq-coral, #ff7657);
+}
+
+/* ---------- School details ---------- */
+
+/* book */
+.sq-companion--m1 .sq-book__spine {
+    fill: var(--sq-book-spine, #2f49d6);
+}
+.sq-companion--m1 .sq-book__band,
+.sq-companion--m1 .sq-book__ribbon {
+    fill: var(--sq-gold, #ffc23d);
+}
+.sq-companion--m1 .sq-book__pages,
+.sq-companion--m1 .sq-book__label {
+    fill: var(--sq-paper, #fff6e3);
+}
+.sq-companion--m1 .sq-book__title {
+    fill: none;
+    stroke: var(--sq-navy, #1b2440);
+    stroke-opacity: 0.35;
+    stroke-width: 3;
+    stroke-linecap: round;
+}
+.sq-companion--m1 .sq-mark {
+    fill: none;
+    stroke: var(--sq-danger, #e5484d);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+
+/* chalkboard */
+.sq-companion--m1 .sq-board__frame {
+    fill: none;
+    stroke: var(--sq-board-frame, #33406a);
+    stroke-width: 4;
+}
+.sq-companion--m1 .sq-chalk {
+    fill: none;
+    stroke: var(--sq-chalk, #f4f6ff);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sq-companion--m1 .sq-chalk--faint {
+    stroke-opacity: 0.45;
+}
+
+/* pencil */
+.sq-companion--m1 .sq-pencil__wood {
+    fill: var(--sq-wood, #ffe2b0);
+}
+.sq-companion--m1 .sq-pencil__lead {
+    fill: var(--sq-navy, #1b2440);
+}
+.sq-companion--m1 .sq-pencil__facet {
+    fill: var(--sq-pencil-facet, #f2ad1f);
+}
+.sq-companion--m1 .sq-pencil__ferrule {
+    fill: var(--sq-ferrule, #c9d0e2);
+}
+.sq-companion--m1 .sq-pencil__ferrule-line {
+    fill: none;
+    stroke: var(--sq-ferrule-line, #a9b2c9);
+    stroke-width: 2;
+}
+.sq-companion--m1 .sq-pencil__eraser {
+    fill: var(--sq-eraser, #ff9fb2);
+}
+/* The flourish draws itself (dash offset) when it appears, and un-draws when it goes. */
+.sq-companion--m1 .sq-x.sq-pencil__flourish {
+    fill: none;
+    stroke: var(--sq-navy, #1b2440);
+    stroke-width: 2.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    transition:
+        opacity 0.3s ease,
+        stroke-dashoffset 0.7s ease 0.1s;
+}
+.sq-companion--m1 .sq-char[data-state="excited"] .sq-x.sq-pencil__flourish {
+    stroke-dashoffset: 0;
+}
+
+/* apple */
+.sq-companion--m1 .sq-apple__stem {
+    fill: none;
+    stroke: var(--sq-apple-stem, #8a5a3c);
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+.sq-companion--m1 .sq-apple__leaf {
+    fill: var(--sq-teal, #10b3a3);
+}
+.sq-companion--m1 .sq-apple__shine {
+    fill: none;
+    stroke: #fff;
+    stroke-opacity: 0.35;
+    stroke-width: 7;
+    stroke-linecap: round;
+}
+
+/* ---------- Faces ---------- */
+.sq-companion--m1 .sq-char__sclera {
+    fill: #fff;
+}
+.sq-companion--m1 .sq-char__ink {
+    fill: var(--sq-ink);
+}
+.sq-companion--m1 .sq-char__line {
+    fill: none;
+    stroke: var(--sq-ink);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.sq-companion--m1 .sq-char__line--light {
+    stroke: #fff;
+}
+
+/* Expressions: each layer lists the states it belongs to (data-show), the script sets
+   data-state on the character. */
+.sq-companion--m1 .sq-x {
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.sq-companion--m1 .sq-char[data-state="idle"] .sq-x[data-show~="idle"],
+.sq-companion--m1 .sq-char[data-state="focus"] .sq-x[data-show~="focus"],
+.sq-companion--m1 .sq-char[data-state="excited"] .sq-x[data-show~="excited"],
+.sq-companion--m1 .sq-char[data-state="away"] .sq-x[data-show~="away"],
+.sq-companion--m1 .sq-char[data-state="error"] .sq-x[data-show~="error"] {
+    opacity: 1;
+}
+
+/* ---------- Idle loops ---------- */
+.sq-companion--m1 .sq-breath {
+    transform-box: fill-box;
+    transform-origin: 50% 100%; /* feet stay on the ground */
+    animation: sq-m1-breath var(--sq-breath, 4.5s) ease-in-out var(--sq-breath-delay, 0s) infinite
+        alternate;
+}
+.sq-companion--m1 .sq-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sq-m1-blink var(--sq-blink, 5s) linear var(--sq-blink-delay, 0s) infinite;
+}
+
+@keyframes sq-m1-breath {
+    from {
+        transform: scale(1, 1);
+    }
+    to {
+        transform: scale(1.012, 0.982);
+    }
+}
+@keyframes sq-m1-blink {
+    0%,
+    94%,
+    100% {
+        transform: scaleY(1);
+    }
+    97% {
+        transform: scaleY(0.1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sq-companion--m1 .sq-breath,
+    .sq-companion--m1 .sq-blink {
+        animation: none;
+    }
+    .sq-companion--m1 .sq-x,
+    .sq-companion--m1 .sq-x.sq-pencil__flourish {
+        transition: none;
+    }
+}

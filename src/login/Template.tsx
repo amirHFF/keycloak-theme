@@ -95,7 +95,8 @@ export default function Template({ kcContext, i18n, title, subtitle, children, f
                 {/* The stage never scrolls: the animation always stays in view. */}
                 <section className="sq-stage" aria-hidden="true">
                     <div className="sq-stage__glow" />
-                    <Companion handsOnFields={false} />
+                    {/* Side-panel animation: 1 = school characters, 2 = geometric characters, 3 = logo. */}
+                    <Companion model={3} handsOnFields={false} />
                     <div className="sq-stage__seam" />
                 </section>
 
