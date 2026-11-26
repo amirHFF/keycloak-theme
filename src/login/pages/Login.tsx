@@ -11,15 +11,16 @@ type Props = {
 export default function Login({ kcContext, i18n }: Props) {
     const { url, realm, login, usernameHidden, messagesPerField, social, auth, registrationDisabled } = kcContext;
     const { msgStr } = i18n;
+    const isPersian = i18n.currentLanguage.languageTag.startsWith("fa");
     const [showPassword, setShowPassword] = useState(false);
     const [submitting, setSubmitting] = useState(false);
 
     const hasError = messagesPerField.existsError("username", "password");
     const usernameLabel = !realm.loginWithEmailAllowed
-        ? msgStr("username")
+        ? (isPersian ? "نام کاربری" : msgStr("username"))
         : !realm.registrationEmailAsUsername
-          ? msgStr("usernameOrEmail")
-          : msgStr("email");
+          ? (isPersian ? "نام کاربری یا ایمیل" : msgStr("usernameOrEmail"))
+          : (isPersian ? "ایمیل" : msgStr("email"));
 
     return (
         <Template
@@ -52,7 +53,7 @@ export default function Login({ kcContext, i18n }: Props) {
                 )}
 
                 <div className="sq-field">
-                    <label htmlFor="password">🔒 {msgStr("password")}</label>
+                    <label htmlFor="password">🔒 {isPersian ? "رمز عبور" : msgStr("password")}</label>
                     <div className="sq-password">
                         <input
                             id="password"

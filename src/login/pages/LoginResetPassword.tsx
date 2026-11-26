@@ -11,6 +11,7 @@ type Props = {
 export default function LoginResetPassword({ kcContext, i18n }: Props) {
     const { url, auth, messagesPerField, realm } = kcContext;
     const { msgStr } = i18n;
+    const isPersian = i18n.currentLanguage.languageTag.startsWith("fa");
     const [submitting, setSubmitting] = useState(false);
     const hasError = messagesPerField.existsError("username");
 
@@ -25,7 +26,9 @@ export default function LoginResetPassword({ kcContext, i18n }: Props) {
             <form className="sq-form" action={url.loginAction} method="post" onSubmit={() => setSubmitting(true)}>
                 <div className="sq-field">
                     <label htmlFor="username">
-                        ✉️ {!realm.loginWithEmailAllowed ? msgStr("username") : msgStr("usernameOrEmail")}
+                        {!realm.loginWithEmailAllowed
+                            ? (isPersian ? "نام کاربری" : msgStr("username"))
+                            : (isPersian ? "نام کاربری یا ایمیل" : msgStr("usernameOrEmail"))}
                     </label>
                     <input id="username" name="username" type="text" autoFocus defaultValue={auth.attemptedUsername ?? ""} aria-invalid={hasError} />
                     {hasError && (

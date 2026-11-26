@@ -1,7 +1,7 @@
 import { i18nBuilder } from "keycloakify/login";
 import type { ThemeName } from "../kc.gen";
 
-const { useI18n, ofTypeI18n } = i18nBuilder
+const { useI18n } = i18nBuilder
     .withThemeName<ThemeName>()
     .withCustomTranslations({
         en: {
@@ -25,12 +25,12 @@ const { useI18n, ofTypeI18n } = i18nBuilder
             sqHaveAccount: "قبلاً ثبت‌نام کرده‌ای؟",
             sqDisplayName: "نام نمایشی",
             sqPhoneNumber: "شماره موبایل",
-            sqShowPassword: "نمایش رمز",
-            sqHidePassword: "مخفی کردن رمز"
+            sqShowPassword: "نمایش رمز عبور",
+            sqHidePassword: "پنهان کردن رمز عبور"
         }
     })
     .build();
 
-type I18n = typeof ofTypeI18n;
+type I18n = ReturnType<typeof useI18n>["i18n"];
 
 export { useI18n, type I18n };
