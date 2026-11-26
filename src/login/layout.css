@@ -9,7 +9,9 @@
    never leave the screen.
 
    The form always sits physically on the right (the characters lean and
-   look toward it, see Companion.tsx), in both LTR and RTL.
+   look toward it, see Companion.tsx), in both LTR and RTL. In the stacked
+   layout (see Responsive) it sits below the stage; model 1 mirrors that
+   media query (STACKED_QUERY) so its characters look down at the form.
    ===================================================================== */
 
 .sq-frame {
@@ -156,8 +158,20 @@
     scrollbar-width: thin;
     scrollbar-color: var(--sq-line) transparent;
     /* Content fades softly at the edges instead of being cut off while scrolling. */
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 20px), transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+    -webkit-mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 20px,
+        #000 calc(100% - 20px),
+        transparent
+    );
+    mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 20px,
+        #000 calc(100% - 20px),
+        transparent
+    );
 }
 
 /* ---------- Mood: stage and form react together (data-sq-mood set by Template) ---------- */
@@ -226,7 +240,8 @@
     width: var(--sq-fly-w, 96px);
     height: var(--sq-fly-h, 96px);
     pointer-events: none;
-    transform: translate(var(--sq-fly-cx, 0px), var(--sq-fly-cy, 0px)) scale(var(--sq-fly-s, 1));
+    transform: translate(var(--sq-fly-cx, 0px), var(--sq-fly-cy, 0px))
+        scale(var(--sq-fly-s, 1));
     will-change: transform;
 }
 .sq-auth[dir="rtl"] .sq-intro-logo {
@@ -306,10 +321,18 @@
 .sq-auth[data-sq-intro="reveal"] .sq-card > * {
     animation: sq-rise 0.7s var(--sq-ease-out) 0.95s both;
 }
-.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(2) { animation-delay: 1.01s; }
-.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(3) { animation-delay: 1.07s; }
-.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(4) { animation-delay: 1.13s; }
-.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(n + 5) { animation-delay: 1.19s; }
+.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(2) {
+    animation-delay: 1.01s;
+}
+.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(3) {
+    animation-delay: 1.07s;
+}
+.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(4) {
+    animation-delay: 1.13s;
+}
+.sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(n + 5) {
+    animation-delay: 1.19s;
+}
 
 /* From off-screen (small, tilted) in an arc to the close-up; the end state is
    the element's own transform (centred close-up), so the reveal can transition from it. */
@@ -329,7 +352,10 @@
             rotate(calc(7deg * var(--sq-fly-dir))) scale(calc(var(--sq-fly-s) * 1.06));
     }
     82% {
-        transform: translate(calc(var(--sq-fly-cx) - 0.6vw * var(--sq-fly-dir)), var(--sq-fly-cy))
+        transform: translate(
+                calc(var(--sq-fly-cx) - 0.6vw * var(--sq-fly-dir)),
+                var(--sq-fly-cy)
+            )
             rotate(calc(-2deg * var(--sq-fly-dir))) scale(calc(var(--sq-fly-s) * 0.985));
     }
 }
@@ -372,6 +398,9 @@
 
 /* Stacked: phones and portrait tablets. Stage on top (fixed band), form below (scrolls). */
 @media (max-width: 760px), (max-width: 1024px) and (orientation: portrait) {
+    .sq-logo-wrap {
+        display: none;
+    }
     .sq-frame,
     .sq-auth[dir="rtl"] .sq-frame {
         grid-template-columns: minmax(0, 1fr);
@@ -405,6 +434,41 @@
     .sq-auth[data-sq-intro="closeup"] .sq-pane {
         translate: 0 40px;
     }
+
+    /* Grounded: the characters stand on the form's top edge instead of floating mid-band.
+       The stage has no bottom padding, the art fills the band's height, and it is pulled
+       down by the empty strip under its ground line (y 280 of 300), so their feet (and the
+       floor shadow) rest on the edge the form starts at; the seam becomes the floor. */
+    .sq-stage {
+        align-items: flex-end;
+        padding-bottom: 0;
+    }
+    .sq-stage .sq-companion {
+        width: min(88cqw, 560px, 116cqh);
+    }
+    .sq-stage .sq-companion:not(.sq-companion--m3) {
+        translate: 0 calc(100% * 20 / 300);
+    }
+    /* the disc sits behind the characters, which now stand low in the band */
+    .sq-stage__glow {
+        top: 60%;
+    }
+    /* model 3 floats (no ground), so it stays centred as before */
+    .sq-stage:has(.sq-companion--m3) {
+        align-items: center;
+        padding-bottom: 24px;
+    }
+    .sq-stage:has(.sq-companion--m3) .sq-companion {
+        width: min(88cqw, 560px, 108cqh);
+    }
+    .sq-stage:has(.sq-companion--m3) .sq-stage__glow {
+        top: 50%;
+    }
+    /* The form starts right under the characters instead of floating mid-pane, so they
+       read as standing on it (any spare height goes below the form). */
+    .sq-card {
+        margin: 0 auto auto;
+    }
 }
 
 /* Phones: full-bleed stage band, the form rises over it as a sheet. */
@@ -426,7 +490,11 @@
     }
     .sq-stage {
         border-radius: 0;
-        padding: 14px 16px 40px; /* the sheet overlaps the bottom 28px */
+        /* the sheet overlaps the bottom 28px: that is where the characters' feet rest */
+        padding: 14px 16px 28px;
+    }
+    .sq-stage:has(.sq-companion--m3) {
+        padding-bottom: 40px;
     }
     .sq-pane {
         margin-top: -28px;

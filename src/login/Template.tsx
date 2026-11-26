@@ -96,7 +96,7 @@ export default function Template({ kcContext, i18n, title, subtitle, children, f
                 <section className="sq-stage" aria-hidden="true">
                     <div className="sq-stage__glow" />
                     {/* Side-panel animation: 1 = school characters, 2 = geometric characters, 3 = logo. */}
-                    <Companion model={3} handsOnFields={false} />
+                    <Companion model={1} handsOnFields={false} />
                     <div className="sq-stage__seam" />
                 </section>
 

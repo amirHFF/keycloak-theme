@@ -9,6 +9,7 @@ import { getKcContextMock } from "./login/KcPageStory";
 
 if (import.meta.env.DEV) {
     window.kcContext = getKcContextMock({
+        // TEMP: switched from "register.ftl" to preview the Login page. Revert: set back to "register.ftl".
         pageId: "register.ftl",
         overrides: {}
     });

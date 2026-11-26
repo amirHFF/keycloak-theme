@@ -18,8 +18,14 @@ import "./companion.css";
  *  error    a validation/server error: sad faces, the book tips over with a red mark on its
  *           label, the board shows a "?", the board looks up nervously
  *
+ * Stacked layout (phones, portrait tablets): the form is no longer on the right but below the
+ * stage, so "toward the form" means down. In focus they gather over the middle and bow down
+ * to peer at it (eyes down, a slight squash), the pencil's mouth opens instead of pointing
+ * right; in away they straighten up and look up at the sky, each to a different side.
+ *
  * Each character's art (body + details) sits in one group moved by a single transform: a
- * lean (shear that keeps the bottom on the ground) and, for the book, a tip-over rotation.
+ * lean (shear that keeps the bottom on the ground), a bow (vertical squash/stretch, also
+ * anchored on the ground) and, for the book, a tip-over rotation.
  * Faces are separate so they stay upright and can slide around (a fake head turn).
  *
  * Everything is read-only: the panel only listens to focus/input events and never
@@ -52,6 +58,13 @@ const BOUNCE_HZ = 1.7;
 const GAZE_RANGE = 180;
 /** How far the book tips over on an error (degrees, negative = to the left). */
 const BOOK_TIP_DEG = -8;
+/** Bow = 1 squashes a character by this much (peering down); negative bows stretch it up. */
+const BOW_SCALE = 0.06;
+/**
+ * The stacked layout: form below the stage instead of on its right.
+ * Keep in sync with the stacked media query in src/login/layout.css.
+ */
+const STACKED_QUERY = "(max-width: 760px), (max-width: 1024px) and (orientation: portrait)";
 
 type Shape = {
     id: CharId;
@@ -66,6 +79,11 @@ type Shape = {
     pupil: number;
     /** Sideways offset of the top edge (a lean, bottom stays on the ground), per state. */
     lean: Record<State, number>;
+    /**
+     * Stacked layout (form below): leans toward the middle of the stage (right above the
+     * form) in focus, and out toward the sides in away. Other states use `lean`.
+     */
+    stackedLean: { focus: number; away: number };
     /** Breathing and blinking rhythm: [duration, delay]. */
     breath: [string, string];
     blink: [string, string];
@@ -82,6 +100,7 @@ const SHAPES: Shape[] = [
         slide: 18,
         pupil: 2.8,
         lean: { idle: 0, focus: 18, excited: 12, away: -18, error: 0 },
+        stackedLean: { focus: 4, away: -10 },
         breath: ["4.6s", "0s"],
         blink: ["5.4s", "0.6s"]
     },
@@ -94,6 +113,7 @@ const SHAPES: Shape[] = [
         slide: 12,
         pupil: 2.8,
         lean: { idle: 0, focus: 14, excited: -10, away: -14, error: 0 },
+        stackedLean: { focus: -7, away: 9 },
         breath: ["3.9s", "-1.2s"],
         blink: ["6.1s", "2.2s"]
     },
@@ -106,6 +126,7 @@ const SHAPES: Shape[] = [
         slide: 6,
         pupil: 2,
         lean: { idle: 0, focus: 12, excited: -10, away: -10, error: -5 },
+        stackedLean: { focus: -10, away: 10 },
         breath: ["4.2s", "-2.4s"],
         blink: ["4.8s", "3.4s"]
     },
@@ -118,6 +139,7 @@ const SHAPES: Shape[] = [
         slide: 22,
         pupil: 3,
         lean: { idle: 0, focus: 8, excited: 8, away: -8, error: 0 },
+        stackedLean: { focus: 8, away: -8 },
         breath: ["5.2s", "-0.8s"],
         blink: ["5.8s", "1.3s"]
     }
@@ -144,6 +166,31 @@ const EXCITED_GAZE: Record<CharId, Gaze> = {
 };
 
 /**
+ * Stacked layout (form below the stage). Focus: everyone looks down at the form, eyes
+ * converging on the middle. Away: they look up, each turned to a different side.
+ */
+const STACKED_GAZE: Record<"focus" | "away", Record<CharId, Gaze>> = {
+    focus: {
+        book: { x: 0.15, y: 1 },
+        board: { x: -0.3, y: 1 },
+        pencil: { x: -0.5, y: 1 },
+        apple: { x: 0.35, y: 1 }
+    },
+    away: {
+        book: { x: -0.6, y: -1 },
+        board: { x: 0.5, y: -1 },
+        pencil: { x: 0.85, y: -0.8 },
+        apple: { x: -0.8, y: -0.9 }
+    }
+};
+const STACKED_ERROR_GAZE: Partial<Record<CharId, Gaze>> = {
+    board: { x: -0.25, y: -1 }, // still looks up nervously
+    pencil: { x: -0.2, y: 0.8 } // down at the form, not to the side
+};
+/** Stacked: bow down over the form in focus, stand up tall (stretch) while looking away. */
+const STACKED_BOW: Partial<Record<State, number>> = { focus: 1, away: -0.5 };
+
+/**
  * Motion tuning (damped springs, close to critically damped): k = stiffness, c = damping.
  * Pose changes settle in roughly 300ms.
  */
@@ -152,6 +199,7 @@ const SPRING = {
     gaze: { k: 240, c: 27 },
     tip: { k: 190, c: 19 },
     beak: { k: 230, c: 26 },
+    bow: { k: 200, c: 25 },
     hop: { k: 320, c: 14 },
     bounce: { k: 210, c: 27 }
 };
@@ -175,22 +223,24 @@ function stepSpring(s: Spring, target: number, k: number, c: number, dt: number)
 }
 const settled = (s: Spring, target: number) => Math.abs(s.x - target) < 0.002 && Math.abs(s.v) < 0.01;
 
-type Pose = { lean: number; tip: number; gx: number; gy: number };
+type Pose = { lean: number; tip: number; gx: number; gy: number; bow: number };
 type Placement = { transform: string; fx: number; fy: number; rot: number };
 
 /**
  * Where a character's art and face go for a pose. The lean is a shear that keeps the bottom
- * on the ground (x moves by lean * height-above-ground / total height); the book can also tip
- * over around its bottom-left corner. The face follows the same mapping but stays upright
- * (apart from the tip), so it never gets skewed.
+ * on the ground (x moves by lean * height-above-ground / total height); the bow scales the
+ * height around the ground line (squash = peering down, stretch = standing tall); the book
+ * can also tip over around its bottom-left corner. The face follows the same mapping but
+ * stays upright and unscaled (apart from the tip), so it never gets skewed.
  */
 function place(shape: Shape, pose: Pose): Placement {
     const k = pose.lean / (GROUND - shape.top);
-    let transform = `matrix(1 0 ${(-k).toFixed(5)} 1 ${f(k * GROUND)} 0)`;
+    const sy = 1 - BOW_SCALE * pose.bow;
+    let transform = `matrix(1 0 ${(-k).toFixed(5)} ${sy.toFixed(5)} ${f(k * GROUND)} ${f(GROUND * (1 - sy))})`;
     const faceX = shape.face.x + pose.gx * shape.slide;
     const faceY = shape.face.y + pose.gy * 4;
     let fx = faceX + k * (GROUND - faceY);
-    let fy = faceY;
+    let fy = GROUND - sy * (GROUND - faceY);
     let rot = shape.id === "apple" ? -3 * pose.gx : 0;
 
     if (shape.id === "book" && Math.abs(pose.tip) > 0.0005) {
@@ -207,11 +257,15 @@ function place(shape: Shape, pose: Pose): Placement {
     return { transform, fx, fy, rot };
 }
 
-const REST: Pose = { lean: 0, tip: 0, gx: 0, gy: 0 };
+const REST: Pose = { lean: 0, tip: 0, gx: 0, gy: 0, bow: 0 };
 const faceTransform = (p: Placement) => `translate(${f(p.fx)} ${f(p.fy)}) rotate(${f(p.rot)})`;
 
-/** The pencil's mouth: a short line at rest, a long "beak" toward the form when curious. */
-const beakLine = (t: number) => ({ x1: mix(-29, -6, t), x2: mix(4, 50, t) });
+/**
+ * The pencil's mouth: a short line at rest; when curious, a long "beak" toward the form
+ * (side by side) or, with the form below (stacked), a wider mouth centred under its eye.
+ */
+const beakLine = (t: number, stacked = false) =>
+    stacked ? { x1: mix(-29, -18, t), x2: mix(4, 18, t) } : { x1: mix(-29, -6, t), x2: mix(4, 50, t) };
 
 /* ---------- component ---------- */
 
@@ -230,6 +284,7 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
         if (!host || !svg) return;
 
         const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const stackedMq = window.matchMedia(STACKED_QUERY);
         const chars = SHAPES.map(shape => {
             const el = svg.querySelector<SVGGElement>(`[data-char="${shape.id}"]`)!;
             const q = (name: string) => el.querySelector<SVGElement>(`[data-part="${name}"]`);
@@ -250,6 +305,7 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
                 gy: makeSpring(),
                 tip: makeSpring(),
                 beakS: makeSpring(),
+                bow: makeSpring(),
                 hop: makeSpring(),
                 /** 0..1: how much of the excited bounce shows (eases it in and out). */
                 bounce: makeSpring(),
@@ -303,6 +359,7 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
             const dt = last ? clamp((time - last) / 1000, 0.001, 0.033) : 0.016;
             last = time;
             const calm = reduce.matches;
+            const stacked = stackedMq.matches; // form below the stage instead of on its right
             const rect = svg!.getBoundingClientRect();
             const unit = rect.width / VIEW_W;
             let busy = false;
@@ -333,12 +390,19 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
                     }
                 } else if (st === "excited") {
                     gaze = EXCITED_GAZE[shape.id];
+                } else if (stacked && st !== "error") {
+                    gaze = STACKED_GAZE[st][shape.id];
                 } else {
-                    gaze = (st === "error" && ERROR_GAZE[shape.id]) || GAZE[st];
+                    const errorGaze = stacked ? STACKED_ERROR_GAZE : ERROR_GAZE;
+                    gaze = (st === "error" && errorGaze[shape.id]) || GAZE[st];
                 }
-                const leanT = shape.lean[st] + (st === "idle" ? 5 * gaze.x : 0);
+                const leanT =
+                    stacked && (st === "focus" || st === "away")
+                        ? shape.stackedLean[st]
+                        : shape.lean[st] + (st === "idle" ? 5 * gaze.x : 0);
                 const tipT = st === "error" && shape.id === "book" ? 1 : 0;
                 const beakT = st === "focus" ? 1 : 0;
+                const bowT = stacked ? (STACKED_BOW[st] ?? 0) : 0;
                 const bounceT = st === "excited" && !calm ? 1 : 0;
 
                 const moves: [Spring, number, { k: number; c: number }][] = [
@@ -347,6 +411,7 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
                     [c.gy, gaze.y, SPRING.gaze],
                     [c.tip, tipT, SPRING.tip],
                     [c.beakS, beakT, SPRING.beak],
+                    [c.bow, bowT, SPRING.bow],
                     [c.hop, 0, SPRING.hop],
                     [c.bounce, bounceT, SPRING.bounce]
                 ];
@@ -365,7 +430,8 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
                     lean: c.lean.x,
                     tip: c.tip.x,
                     gx: c.gx.x,
-                    gy: c.gy.x
+                    gy: c.gy.x,
+                    bow: c.bow.x
                 });
                 c.fx = p.fx;
                 c.fy = p.fy;
@@ -386,7 +452,7 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
                 if (amount > 0.001) busy = true;
                 c.hopEl?.setAttribute("transform", `translate(0 ${f(c.hop.x + bounce)})`);
                 if (c.beak) {
-                    const line = beakLine(clamp(c.beakS.x, 0, 1.2));
+                    const line = beakLine(clamp(c.beakS.x, 0, 1.2), stacked);
                     c.beak.setAttribute("x1", f(line.x1));
                     c.beak.setAttribute("x2", f(line.x2));
                 }
@@ -408,6 +474,9 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
         };
         window.addEventListener("pointermove", onPointerMove);
         document.addEventListener("mouseout", onPointerLeave);
+
+        // --- layout switches between side-by-side and stacked (resize / rotation) ---
+        stackedMq.addEventListener("change", kick);
 
         // --- display name focused? (focusin/focusout on the page wrapper; read-only) ---
         const auth: HTMLElement | Document = document.querySelector<HTMLElement>(".sq-auth") ?? document;
@@ -463,6 +532,7 @@ export function SchoolCompanion({ handsOnFields = false }: SchoolCompanionProps)
             window.clearTimeout(errorTimer);
             window.removeEventListener("pointermove", onPointerMove);
             document.removeEventListener("mouseout", onPointerLeave);
+            stackedMq.removeEventListener("change", kick);
             auth.removeEventListener("focusin", onFocusIn);
             auth.removeEventListener("focusout", onFocusOut);
             stopPassword();
@@ -529,19 +599,32 @@ function starPath(cx: number, cy: number, outer: number, inner: number) {
 /** Layers with data-show are cross-faded by CSS, like the face expressions. */
 function Art({ id }: { id: CharId }) {
     if (id === "book") {
-        // Standing upright, cover facing us; the spine is on the right (bound like a Persian book).
+        // Standing upright, cover facing us, seen a little from above and from the right: the
+        // spine (on the right, bound like a Persian book) and the top of the page block show
+        // that it has thickness, which is what makes it read as a book rather than a box.
         return (
             <>
-                <path className="sq-book__ribbon" d="M188 16L193 22L198 16V40H188Z" />
-                <rect className="sq-char__body" x="111" y="32" width="114" height="248" />
-                <rect className="sq-book__pages" x="111" y="38" width="5" height="236" />
-                <rect className="sq-book__spine" x="209" y="32" width="16" height="248" />
-                <rect className="sq-book__band" x="209" y="46" width="16" height="4" />
-                <rect className="sq-book__band" x="209" y="55" width="16" height="2" />
+                {/* spine, turned a little toward us, with raised gold bands */}
+                <path className="sq-book__spine" d="M209 32L225 22V270L209 280Z" />
+                <path className="sq-book__band" d="M209 44L225 34V38L209 48Z" />
+                <path className="sq-book__band" d="M209 52L225 42V44L209 54Z" />
+                <path className="sq-book__band" d="M209 92L225 82V84L209 94Z" />
+                {/* top: the edges of the covers with the pages between them */}
+                <path className="sq-book__spine" d="M111 32H209L225 22H127Z" />
+                <path className="sq-book__pages" d="M117 30.75H211L223 23.25H129Z" />
+                <path className="sq-book__page-lines" d="M121 28.25H215M125 25.75H219" />
+                {/* front cover: an embossed frame, the hinge groove next to the spine, gold corners */}
+                <rect className="sq-char__body" x="111" y="32" width="98" height="248" />
+                <rect className="sq-book__frame" x="120" y="40" width="78" height="232" rx="3" />
+                <path className="sq-book__hinge" d="M204 32V280" />
+                <path className="sq-book__corner" d="M111 32H127L111 48Z" />
+                <path className="sq-book__corner" d="M111 280H127L111 264Z" />
                 <rect className="sq-book__label" x="133" y="100" width="54" height="26" rx="4" />
                 <path className="sq-book__title" d="M141 109h38M141 118h24" />
                 {/* error: a red correction mark on the label */}
                 <path className="sq-x sq-mark" data-show="error" d="M147 104l26 18M173 104l-26 18" />
+                {/* a ribbon bookmark comes out of the pages and drapes over the front */}
+                <path className="sq-book__ribbon" d="M194 26H201V72L197.5 67L194 72Z" />
             </>
         );
     }

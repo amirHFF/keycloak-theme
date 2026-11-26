@@ -49,12 +49,32 @@
     fill: var(--sq-book-spine, #2f49d6);
 }
 .sq-companion--m1 .sq-book__band,
-.sq-companion--m1 .sq-book__ribbon {
+.sq-companion--m1 .sq-book__corner {
     fill: var(--sq-gold, #ffc23d);
+}
+.sq-companion--m1 .sq-book__ribbon {
+    fill: var(--sq-coral, #ff7657);
 }
 .sq-companion--m1 .sq-book__pages,
 .sq-companion--m1 .sq-book__label {
     fill: var(--sq-paper, #fff6e3);
+}
+.sq-companion--m1 .sq-book__page-lines {
+    fill: none;
+    stroke: var(--sq-navy, #1b2440);
+    stroke-opacity: 0.2;
+    stroke-width: 1;
+}
+.sq-companion--m1 .sq-book__frame {
+    fill: none;
+    stroke: #fff;
+    stroke-opacity: 0.25;
+    stroke-width: 2;
+}
+.sq-companion--m1 .sq-book__hinge {
+    fill: none;
+    stroke: var(--sq-book-spine, #2f49d6);
+    stroke-width: 2.5;
 }
 .sq-companion--m1 .sq-book__title {
     fill: none;
