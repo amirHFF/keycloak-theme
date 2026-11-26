@@ -8,8 +8,8 @@
    viewport (login.css) and only .sq-pane has overflow, so the stage can
    never leave the screen.
 
-   The form always sits physically on the right (the students look away to
-   the left, see LOOK in Companion.tsx), in both LTR and RTL.
+   The form always sits physically on the right (the characters lean and
+   look toward it, see Companion.tsx), in both LTR and RTL.
    ===================================================================== */
 
 .sq-frame {
@@ -28,18 +28,15 @@
     grid-template-areas: "pane stage";
 }
 
-/* The glass surface lives on a pseudo-element so the intro can fade it in. */
+/* The flat surface lives on a pseudo-element so the intro can fade it in. */
 .sq-frame::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
     border-radius: inherit;
-    background: rgba(255, 255, 255, 0.8);
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.92);
-    box-shadow: 0 30px 80px rgba(32, 48, 74, 0.16);
+    background: var(--sq-surface);
+    border: 1px solid var(--sq-line);
 }
 
 /* ---------- Stage ---------- */
@@ -60,51 +57,44 @@
     container-type: size;
 }
 
-/* Panel: soft brand gradient + a faint dot texture. */
+/* Panel: one flat colour. */
 .sq-stage::before {
     content: "";
     position: absolute;
     inset: 0;
     z-index: -2;
-    background:
-        radial-gradient(rgba(32, 48, 74, 0.075) 1.2px, transparent 1.5px) 0 0 / 22px 22px,
-        radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.7), transparent 60%),
-        linear-gradient(160deg, #d9f2ef 0%, #e6eef9 55%, #fff1d2 100%);
+    background: var(--sq-stage-bg);
 }
 
-/* "Lights down" while the password is focused and the students cover their eyes. */
+/* "Lights down" while the password is focused and the characters look away: the backdrop
+   switches to a calmer flat colour (behind the characters, so they keep their colours). */
 .sq-stage::after {
     content: "";
     position: absolute;
     inset: 0;
-    z-index: 2;
+    z-index: -2;
     pointer-events: none;
-    background: radial-gradient(90% 75% at 50% 45%, rgba(32, 48, 74, 0.06), rgba(32, 48, 74, 0.34));
+    background: var(--sq-stage-dim);
     opacity: 0;
-    transition: opacity 0.6s ease;
+    transition: opacity 0.3s ease;
 }
 
-/* Spotlight behind the characters. */
+/* A flat disc behind the characters; it leans toward the form with them. */
 .sq-stage__glow {
     position: absolute;
     z-index: -1;
     left: 50%;
     top: 50%;
-    width: 80%;
-    width: min(92cqw, 96cqh);
+    width: 70%;
+    width: min(74cqw, 80cqh);
     aspect-ratio: 1;
     translate: -50% -50%;
     border-radius: 50%;
-    background: radial-gradient(
-        closest-side,
-        rgba(255, 255, 255, 0.95),
-        rgba(255, 255, 255, 0.5) 52%,
-        rgba(255, 255, 255, 0)
-    );
+    background: var(--sq-stage-disc);
     transition:
         translate 0.9s var(--sq-ease-out),
         scale 0.9s var(--sq-ease-out),
-        opacity 0.6s ease;
+        background-color 0.3s ease;
 }
 
 /* The companion, as large as the stage allows (keeps the SVG's 360:300 ratio). */
@@ -114,17 +104,17 @@
     width: min(80%, 460px);
     width: min(88cqw, 560px, 108cqh);
 }
-/* A soft floor under the students' feet. */
+/* A flat floor shadow under the characters (their ground line is at 280/300 of the art). */
 .sq-stage .sq-companion::after {
     content: "";
     position: absolute;
     z-index: -1;
-    left: 4%;
-    right: 4%;
-    bottom: 1%;
-    height: 10%;
+    left: 8%;
+    right: 8%;
+    bottom: 4%;
+    height: 5%;
     border-radius: 50%;
-    background: radial-gradient(closest-side, rgba(32, 48, 74, 0.13), transparent);
+    background: var(--sq-stage-floor);
 }
 
 /* The edge the stage shares with the form; lights up while the form is in use. */
@@ -136,7 +126,7 @@
     right: 0;
     width: 3px;
     border-radius: 3px;
-    background: linear-gradient(transparent, var(--sq-teal), transparent);
+    background: var(--sq-teal);
     opacity: 0;
     transition: opacity 0.5s ease;
 }
@@ -164,7 +154,7 @@
     -webkit-overflow-scrolling: touch;
     padding: 28px clamp(20px, 3.4vw, 48px);
     scrollbar-width: thin;
-    scrollbar-color: rgba(32, 48, 74, 0.22) transparent;
+    scrollbar-color: var(--sq-line) transparent;
     /* Content fades softly at the edges instead of being cut off while scrolling. */
     -webkit-mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 20px), transparent);
     mask-image: linear-gradient(to bottom, transparent, #000 20px, #000 calc(100% - 20px), transparent);
@@ -178,8 +168,9 @@
         scale 0.6s var(--sq-ease-out);
 }
 
-/* typing in a regular field: the spotlight leans toward the form, the seam lights up */
-.sq-auth[data-sq-mood="typing"] .sq-stage__glow {
+/* a field is in use: the spotlight leans toward the form with the characters, the seam lights up */
+.sq-auth[data-sq-mood="typing"] .sq-stage__glow,
+.sq-auth[data-sq-mood="private"] .sq-stage__glow {
     translate: -42% -50%;
     scale: 1.06;
 }
@@ -190,26 +181,30 @@
     scale: 1.08;
 }
 
-/* password focused: lights go down on stage, seam turns gold, the logo ring dims too */
-.sq-auth[data-sq-mood="private"] .sq-stage::after {
-    opacity: 1;
+/* password focused (the characters look away): lights go down on stage */
+.sq-stage:has(.sq-companion[data-sq-state="away"])::after {
+    opacity: 0.8;
 }
-.sq-auth[data-sq-mood="private"] .sq-stage__glow {
+.sq-stage:has(.sq-companion[data-sq-state="away"]) .sq-stage__glow {
     scale: 0.84;
-    opacity: 0.55;
+    background: var(--sq-stage-dim-disc);
 }
+
+/* password focused: seam turns gold, the logo ring dims too */
 .sq-auth[data-sq-mood="private"] .sq-stage__seam {
     opacity: 1;
-    background: linear-gradient(transparent, var(--sq-gold), transparent);
+    background: var(--sq-gold);
 }
 .sq-auth[data-sq-mood="private"] .sq-logo-ring {
     opacity: 0.35;
 }
 
 /* =====================================================================
-   Intro: a close-up of the stage that pulls back to reveal the form.
+   Intro, like a preview: the logo flies in from off-screen to a close-up
+   in the middle of the screen, then travels to its slot above the form
+   while the frame, the stage and the form settle in around it.
    data-sq-intro: closeup -> reveal -> done (useCinematicIntro.ts).
-   The camera offset/zoom come from --sq-cam-x/y/s, measured in JS.
+   The flight's sizes/positions come from --sq-fly-*, measured in JS.
    ===================================================================== */
 
 .sq-intro-veil {
@@ -217,17 +212,52 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
-    background: radial-gradient(120% 95% at 50% 42%, #f4fbfa 0%, #e0f1ef 48%, #b9d0da 100%);
+    background: var(--sq-stage-bg);
 }
 
-/* closeup */
-.sq-auth[data-sq-intro="closeup"] .sq-stage {
-    z-index: 3;
-    transform-origin: 0 0;
-    transform: translate(var(--sq-cam-x, 0px), var(--sq-cam-y, 0px)) scale(var(--sq-cam-s, 1));
+/* The flying copy of the logo: same size as the real one, so it lands on it exactly.
+   Positioned by transform only (origin = its centre); above everything else. */
+.sq-intro-logo {
+    --sq-fly-dir: 1; /* 1 = comes in from the top-left, -1 = from the top-right */
+    position: absolute;
+    z-index: 6;
+    left: 0;
+    top: 0;
+    width: var(--sq-fly-w, 96px);
+    height: var(--sq-fly-h, 96px);
+    pointer-events: none;
+    transform: translate(var(--sq-fly-cx, 0px), var(--sq-fly-cy, 0px)) scale(var(--sq-fly-s, 1));
+    will-change: transform;
 }
-.sq-auth[data-sq-intro="closeup"] .sq-companion {
-    animation: sq-rack-focus 1.3s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+.sq-auth[dir="rtl"] .sq-intro-logo {
+    --sq-fly-dir: -1;
+}
+.sq-intro-logo .sq-logo-wrap {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+}
+/* In the close-up the logo sits on a flat white disc, which turns into the card's tinted
+   disc as the logo travels to its slot (so the hand-off to the real logo is seamless). */
+.sq-intro-logo .sq-logo-ring {
+    background: var(--sq-surface);
+    transition: background-color 0.9s ease 0.35s;
+}
+
+/* The real logo stays in place (keeps the layout) but hidden until the copy lands on it. */
+.sq-auth[data-sq-intro="closeup"] .sq-card .sq-logo-wrap,
+.sq-auth[data-sq-intro="reveal"] .sq-card .sq-logo-wrap {
+    visibility: hidden;
+    animation: none;
+}
+
+/* closeup: the logo flies in and lands with a little overshoot; everything else waits */
+.sq-auth[data-sq-intro="closeup"] .sq-intro-logo {
+    animation: sq-logo-fly 1.15s cubic-bezier(0.2, 0.75, 0.25, 1) backwards;
+}
+.sq-auth[data-sq-intro="closeup"] .sq-stage {
+    opacity: 0;
+    scale: 0.96;
 }
 .sq-auth[data-sq-intro="closeup"] .sq-frame::before,
 .sq-auth[data-sq-intro="closeup"] .sq-stage::before,
@@ -244,11 +274,18 @@
     pointer-events: none;
 }
 
-/* reveal: dolly out, then the surfaces and the form settle in */
+/* reveal: the logo travels to its slot, then the surfaces, the stage and the form settle in */
+.sq-auth[data-sq-intro="reveal"] .sq-intro-logo {
+    transform: translate(var(--sq-fly-fx, 0px), var(--sq-fly-fy, 0px)) scale(1);
+    transition: transform 1.3s var(--sq-ease-camera);
+}
+.sq-auth[data-sq-intro="reveal"] .sq-intro-logo .sq-logo-ring {
+    background: var(--sq-logo-disc);
+}
 .sq-auth[data-sq-intro="reveal"] .sq-stage {
-    transform-origin: 0 0;
-    transform: translate(0px, 0px) scale(1);
-    transition: transform 1.5s var(--sq-ease-camera);
+    transition:
+        opacity 0.9s ease 0.5s,
+        scale 1.1s var(--sq-ease-out) 0.5s;
 }
 .sq-auth[data-sq-intro="reveal"] .sq-intro-veil {
     opacity: 0;
@@ -274,14 +311,26 @@
 .sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(4) { animation-delay: 1.13s; }
 .sq-auth[data-sq-intro="reveal"] .sq-card > :nth-child(n + 5) { animation-delay: 1.19s; }
 
-@keyframes sq-rack-focus {
-    from {
-        opacity: 0;
-        filter: blur(14px);
+/* From off-screen (small, tilted) in an arc to the close-up; the end state is
+   the element's own transform (centred close-up), so the reveal can transition from it. */
+@keyframes sq-logo-fly {
+    0% {
+        transform: translate(
+                calc(var(--sq-fly-cx) - 75vw * var(--sq-fly-dir)),
+                calc(var(--sq-fly-cy) - 60vh)
+            )
+            rotate(calc(-30deg * var(--sq-fly-dir))) scale(calc(var(--sq-fly-s) * 0.45));
     }
-    to {
-        opacity: 1;
-        filter: blur(0);
+    62% {
+        transform: translate(
+                calc(var(--sq-fly-cx) + 2.5vw * var(--sq-fly-dir)),
+                calc(var(--sq-fly-cy) + 1.5vh)
+            )
+            rotate(calc(7deg * var(--sq-fly-dir))) scale(calc(var(--sq-fly-s) * 1.06));
+    }
+    82% {
+        transform: translate(calc(var(--sq-fly-cx) - 0.6vw * var(--sq-fly-dir)), var(--sq-fly-cy))
+            rotate(calc(-2deg * var(--sq-fly-dir))) scale(calc(var(--sq-fly-s) * 0.985));
     }
 }
 @keyframes sq-rise {
@@ -344,12 +393,13 @@
         right: 18%;
         width: auto;
         height: 3px;
-        background: linear-gradient(90deg, transparent, var(--sq-teal), transparent);
+        background: var(--sq-teal);
     }
     .sq-auth[data-sq-mood="private"] .sq-stage__seam {
-        background: linear-gradient(90deg, transparent, var(--sq-gold), transparent);
+        background: var(--sq-gold);
     }
-    .sq-auth[data-sq-mood="typing"] .sq-stage__glow {
+    .sq-auth[data-sq-mood="typing"] .sq-stage__glow,
+    .sq-auth[data-sq-mood="private"] .sq-stage__glow {
         translate: -50% -44%; /* lean down, toward the form */
     }
     .sq-auth[data-sq-intro="closeup"] .sq-pane {
@@ -373,7 +423,6 @@
     .sq-frame::before {
         border: 0;
         border-radius: 0;
-        box-shadow: none;
     }
     .sq-stage {
         border-radius: 0;
@@ -383,8 +432,7 @@
         margin-top: -28px;
         padding: 22px 20px calc(20px + env(safe-area-inset-bottom, 0px));
         border-radius: 28px 28px 0 0;
-        background: #fff;
-        box-shadow: 0 -12px 32px rgba(32, 48, 74, 0.1);
+        background: var(--sq-surface);
         -webkit-mask-image: none;
         mask-image: none;
     }

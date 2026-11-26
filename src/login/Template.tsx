@@ -24,8 +24,8 @@ export default function Template({ kcContext, i18n, title, subtitle, children, f
     const message = "message" in kcContext ? kcContext.message : undefined;
 
     const rootRef = useRef<HTMLDivElement>(null);
-    const stageRef = useRef<HTMLElement>(null);
-    const intro = useCinematicIntro(rootRef, stageRef);
+    const flyerRef = useRef<HTMLDivElement>(null);
+    const intro = useCinematicIntro(rootRef, flyerRef);
 
     useEffect(() => {
         document.documentElement.lang = currentLanguageTag;
@@ -62,10 +62,16 @@ export default function Template({ kcContext, i18n, title, subtitle, children, f
 
     return (
         <div ref={rootRef} className="sq-auth" dir={isRtl ? "rtl" : "ltr"} data-sq-intro={intro}>
-            <div className="sq-blob sq-blob1" />
-            <div className="sq-blob sq-blob2" />
-            <div className="sq-blob sq-blob3" />
             {intro !== "done" && <div className="sq-intro-veil" aria-hidden="true" />}
+            {/* Intro only: a copy of the logo that flies in, then lands on the real one's slot. */}
+            {intro !== "done" && (
+                <div ref={flyerRef} className="sq-intro-logo" aria-hidden="true">
+                    <div className="sq-logo-wrap">
+                        <div className="sq-logo-ring" />
+                        <img src={logo} alt="" className="sq-logo" />
+                    </div>
+                </div>
+            )}
 
             <div className="sq-frame">
                 {enabledLanguages.length > 1 && (
@@ -87,7 +93,7 @@ export default function Template({ kcContext, i18n, title, subtitle, children, f
                 )}
 
                 {/* The stage never scrolls: the animation always stays in view. */}
-                <section ref={stageRef} className="sq-stage" aria-hidden="true">
+                <section className="sq-stage" aria-hidden="true">
                     <div className="sq-stage__glow" />
                     <Companion handsOnFields={false} />
                     <div className="sq-stage__seam" />

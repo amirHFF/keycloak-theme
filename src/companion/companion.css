@@ -1,4 +1,9 @@
-/* Placement and sizing of .sq-companion live in src/login/layout.css (the stage). */
+/* Placement and sizing of .sq-companion live in src/login/layout.css (the stage).
+   Colours come from the theme tokens defined on .sq-auth (login.css). */
+.sq-companion {
+    --sq-ink: var(--sq-navy, #1b2440);
+}
+
 .sq-companion__art {
     display: block;
     width: 100%;
@@ -6,148 +11,92 @@
     overflow: visible;
 }
 
-/* ---------- Student parts ----------
-   All movement (turning, arms, eyes, foot tap...) is driven from Companion.tsx
-   with springs, so there are no transforms or transitions here on purpose:
-   mixing CSS transforms with the script would make the motion jump. */
-.sq-student__shadow {
-    fill: var(--sq-navy);
-    opacity: 0.1;
+/* ---------- Bodies ----------
+   Outlines, faces and leaning are driven from Companion.tsx with springs; CSS only
+   colours the shapes, cross-fades expressions and runs the idle loops (breath, blink). */
+.sq-char--tall .sq-char__body {
+    fill: var(--sq-blue, #3d5af1);
 }
-.sq-student__shade {
-    fill: #000;
-    opacity: 0.12;
+.sq-char--block .sq-char__body {
+    fill: var(--sq-navy, #1b2440);
 }
-.sq-student__ink {
-    fill: #1d1e22;
+.sq-char--pill .sq-char__body {
+    fill: var(--sq-gold, #ffc23d);
 }
-.sq-student__cheek {
-    fill: #ff7a85;
-    opacity: 0.7;
-} /* the group's opacity (.55 -> 1) scales this */
-.sq-student__mouth {
+.sq-char--dome .sq-char__body {
+    fill: var(--sq-coral, #ff7657);
+}
+
+/* ---------- Faces ---------- */
+.sq-char__sclera {
+    fill: #fff;
+}
+.sq-char__ink {
+    fill: var(--sq-ink);
+}
+.sq-char__line {
     fill: none;
-    stroke: #1d1e22;
+    stroke: var(--sq-ink);
     stroke-width: 2.6;
     stroke-linecap: round;
+    stroke-linejoin: round;
 }
-.sq-student__brow {
-    fill: none;
-    stroke-width: 2.4;
-    stroke-linecap: round;
-}
-.sq-student__glasses {
-    fill: none;
-    stroke: #1d1e22;
-    stroke-width: 2;
-    stroke-linecap: round;
-}
-.sq-student__eyes-closed {
-    fill: none;
-    stroke: #1d1e22;
-    stroke-width: 2.6;
-    stroke-linecap: round;
+.sq-char__line--light {
+    stroke: #fff;
 }
 
-/* ---------- Extras: music notes and sweat drop ----------
-   They loop all the time; the script fades their wrapper in and out. */
-.sq-companion {
-    --look: 1;
-}
-
-.sq-note {
+/* Expressions: each layer lists the states it belongs to (data-show), the script sets
+   data-state on the character. */
+.sq-x {
     opacity: 0;
-    animation: sq-note-float 2.2s ease-out calc(var(--n, 0) * 1.1s) infinite;
+    transition: opacity 0.3s ease;
 }
-.sq-sweat {
-    opacity: 0;
-    animation: sq-sweat-drip 2.4s ease-in infinite;
-}
-
-@keyframes sq-note-float {
-    0% {
-        transform: translate(0, 0) scale(0.5) rotate(-10deg);
-        opacity: 0;
-    }
-    15% {
-        opacity: 1;
-    }
-    100% {
-        transform: translate(calc(16px * var(--look)), -38px) scale(1) rotate(12deg);
-        opacity: 0;
-    }
-}
-@keyframes sq-sweat-drip {
-    0% {
-        transform: translateY(0) scale(0.3);
-        opacity: 0;
-    }
-    22% {
-        transform: translateY(0) scale(1);
-        opacity: 1;
-    }
-    70% {
-        transform: translateY(12px) scale(1);
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(18px) scale(0.9);
-        opacity: 0;
-    }
+.sq-char[data-state="idle"] .sq-x[data-show~="idle"],
+.sq-char[data-state="focus"] .sq-x[data-show~="focus"],
+.sq-char[data-state="excited"] .sq-x[data-show~="excited"],
+.sq-char[data-state="away"] .sq-x[data-show~="away"],
+.sq-char[data-state="error"] .sq-x[data-show~="error"] {
+    opacity: 1;
 }
 
-/* ---------- The phoenix: idle loops ----------
-   Single keyframe pairs with alternate, so they stay smooth. Every moving part has its
-   own <g> whose origin is its pivot; the script moves the parent groups. */
-.sq-bird__float {
-    animation: sq-bird-float 3.2s ease-in-out infinite alternate;
+/* ---------- Idle loops ---------- */
+.sq-breath {
+    transform-box: fill-box;
+    transform-origin: 50% 100%; /* feet stay on the ground */
+    animation: sq-breath var(--sq-breath, 4.5s) ease-in-out var(--sq-breath-delay, 0s) infinite
+        alternate;
 }
-.sq-bird__flap {
-    animation: sq-bird-flap 1.3s ease-in-out infinite alternate;
-}
-.sq-spark {
-    opacity: 0;
-    animation: sq-spark-rise 3.2s ease-out var(--t, 0s) infinite;
+.sq-blink {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sq-blink var(--sq-blink, 5s) linear var(--sq-blink-delay, 0s) infinite;
 }
 
-@keyframes sq-bird-float {
+@keyframes sq-breath {
     from {
-        transform: translateY(-3px);
+        transform: scale(1, 1);
     }
     to {
-        transform: translateY(3px);
+        transform: scale(1.012, 0.982);
     }
 }
-@keyframes sq-bird-flap {
-    from {
-        transform: rotate(-6deg);
-    }
-    to {
-        transform: rotate(8deg);
-    }
-}
-@keyframes sq-spark-rise {
-    0% {
-        transform: translate(0, 0) scale(0.4);
-        opacity: 0;
-    }
-    20% {
-        opacity: 1;
-    }
+@keyframes sq-blink {
+    0%,
+    94%,
     100% {
-        transform: translate(var(--dx, 0px), -50px) scale(1) rotate(50deg);
-        opacity: 0;
+        transform: scaleY(1);
+    }
+    97% {
+        transform: scaleY(0.1);
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .sq-note,
-    .sq-sweat,
-    .sq-spark {
-        display: none;
-    }
-    .sq-bird__float,
-    .sq-bird__flap {
+    .sq-breath,
+    .sq-blink {
         animation: none;
+    }
+    .sq-x {
+        transition: none;
     }
 }
