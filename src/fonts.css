@@ -1,0 +1,28 @@
+@import url("https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Vazirmatn:wght@400;500;600;700;800&display=swap");
+
+:root {
+    --font-display: "Sora", sans-serif;
+    --font-body: "Inter", sans-serif;
+}
+
+[dir="rtl"] {
+    --font-display: "Vazirmatn", sans-serif;
+    --font-body: "Vazirmatn", sans-serif;
+}
+
+body {
+    font-family: var(--font-body), sans-serif;
+    font-weight: 400;
+}
+
+button {
+    font-weight: 600;
+}
+
+h1, h2, h3 {
+    font-family: var(--font-display), sans-serif;
+}
+
+h1 {
+    font-weight: 800;
+}
